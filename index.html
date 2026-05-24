@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TokenMind — AI On-Chain Intelligence Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#0a0a14;--surface:rgba(18,18,35,.65);--glass:rgba(120,80,255,.08);
+--purple:#7c3aed;--blue:#3b82f6;--cyan:#06b6d4;--pink:#ec4899;--green:#10b981;--red:#ef4444;--amber:#f59e0b;
+--text:#e2e8f0;--text-dim:#94a3b8;--text-bright:#f8fafc;
+--grad:linear-gradient(135deg,#7c3aed,#3b82f6,#06b6d4);
+--glow:0 0 20px rgba(124,58,237,.4),0 0 60px rgba(124,58,237,.15);
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;line-height:1.6}
+canvas#neural{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.hero{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem}
+.hero-badge{display:inline-flex;align-items:center;gap:.5rem;padding:.4rem 1rem;border-radius:999px;background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.3);font-size:.8rem;color:var(--cyan);font-weight:500;letter-spacing:.05em;margin-bottom:1.5rem;backdrop-filter:blur(10px)}
+.hero-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+h1{font-size:clamp(2.5rem,6vw,5rem);font-weight:800;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.1;margin-bottom:1rem}
+.hero p{font-size:1.15rem;color:var(--text-dim);max-width:600px;margin:0 auto 2.5rem}
+.hero-actions{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center}
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.85rem 2rem;border-radius:12px;font-weight:600;font-size:1rem;cursor:pointer;border:none;transition:all .3s;text-decoration:none;font-family:inherit}
+.btn-primary{background:var(--grad);color:#fff;box-shadow:var(--glow)}.btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 30px rgba(124,58,237,.6),0 0 80px rgba(124,58,237,.2)}
+.btn-ghost{background:rgba(255,255,255,.06);color:var(--text);border:1px solid rgba(255,255,255,.1)}.btn-ghost:hover{background:rgba(255,255,255,.1)}
+.scroll-cue{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);animation:bob 2s infinite;z-index:2}
+.scroll-cue svg{width:24px;height:24px;stroke:var(--text-dim);fill:none;stroke-width:2}
+
+section{position:relative;z-index:1;padding:5rem 1.5rem;max-width:1200px;margin:0 auto}
+.section-title{text-align:center;margin-bottom:3rem}
+.section-title h2{font-size:2.2rem;font-weight:700;margin-bottom:.5rem;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.section-title p{color:var(--text-dim);max-width:500px;margin:0 auto}
+
+/* Glass Card */
+.glass{background:var(--surface);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:2rem;transition:all .4s;position:relative;overflow:hidden}
+.glass::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(124,58,237,.4),transparent)}
+.glass:hover{border-color:rgba(124,58,237,.25);transform:translateY(-4px);box-shadow:var(--glow)}
+
+/* Stats Bar */
+.stats-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:4rem}
+.stat-card{text-align:center;padding:1.5rem}
+.stat-val{font-size:2rem;font-weight:700;font-family:'JetBrains Mono',monospace;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.stat-label{font-size:.8rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:.1em;margin-top:.25rem}
+
+/* Features Grid */
+.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem}
+.feature-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:1rem}
+.feature-icon.whale{background:rgba(59,130,246,.15);color:var(--blue)}
+.feature-icon.flow{background:rgba(6,182,212,.15);color:var(--cyan)}
+.feature-icon.sentiment{background:rgba(236,72,153,.15);color:var(--pink)}
+.feature-icon.signal{background:rgba(16,185,129,.15);color:var(--green)}
+.feature-icon.risk{background:rgba(239,68,68,.15);color:var(--red)}
+.feature-icon.predict{background:rgba(245,158,11,.15);color:var(--amber)}
+.feature-icon.stream{background:rgba(124,58,237,.15);color:var(--purple)}
+.feature-icon.engine{background:rgba(99,102,241,.15);color:#818cf8}
+.feature-card h3{font-size:1.1rem;font-weight:600;margin-bottom:.5rem;color:var(--text-bright)}
+.feature-card p{font-size:.9rem;color:var(--text-dim);line-height:1.6}
+
+/* Signal Section */
+.signal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.5rem}
+.signal-card{padding:1.5rem 2rem}
+.signal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+.signal-token{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1.2rem;color:var(--text-bright)}
+.signal-badge{padding:.25rem .75rem;border-radius:8px;font-size:.75rem;font-weight:600;text-transform:uppercase}
+.signal-badge.buy{background:rgba(16,185,129,.15);color:var(--green);border:1px solid rgba(16,185,129,.3)}
+.signal-badge.sell{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.signal-badge.hold{background:rgba(245,158,11,.15);color:var(--amber);border:1px solid rgba(245,158,11,.3)}
+.signal-meter{height:6px;background:rgba(255,255,255,.06);border-radius:3px;margin-top:.75rem;overflow:hidden}
+.signal-fill{height:100%;border-radius:3px;transition:width 1.5s ease}
+.signal-fill.high{background:linear-gradient(90deg,var(--green),#34d399);box-shadow:0 0 12px rgba(16,185,129,.5)}
+.signal-fill.med{background:linear-gradient(90deg,var(--amber),#fbbf24);box-shadow:0 0 12px rgba(245,158,11,.5)}
+.signal-fill.low{background:linear-gradient(90deg,var(--red),#f87171);box-shadow:0 0 12px rgba(239,68,68,.5)}
+.signal-meta{display:flex;justify-content:space-between;font-size:.8rem;color:var(--text-dim);margin-top:.5rem;font-family:'JetBrains Mono',monospace}
+.signal-glow{animation:signalGlow 3s infinite alternate}
+
+/* Live Feed */
+.live-section{display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start}
+@media(max-width:768px){.live-section{grid-template-columns:1fr}}
+.feed-container{max-height:420px;overflow-y:auto;padding-right:.5rem}
+.feed-container::-webkit-scrollbar{width:4px}
+.feed-container::-webkit-scrollbar-thumb{background:rgba(124,58,237,.3);border-radius:2px}
+.feed-item{display:flex;gap:1rem;padding:1rem;border-radius:12px;margin-bottom:.5rem;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.04);animation:slideIn .5s ease;transition:background .3s}
+.feed-item:hover{background:rgba(124,58,237,.08)}
+.feed-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.feed-icon.whale-ico{background:rgba(59,130,246,.15);color:var(--blue)}
+.feed-icon.swap-ico{background:rgba(124,58,237,.15);color:var(--purple)}
+.feed-icon.alert-ico{background:rgba(239,68,68,.15);color:var(--red)}
+.feed-icon.ai-ico{background:rgba(16,185,129,.15);color:var(--green)}
+.feed-body h4{font-size:.85rem;font-weight:600;color:var(--text-bright);margin-bottom:.15rem}
+.feed-body p{font-size:.75rem;color:var(--text-dim)}
+.feed-time{font-size:.65rem;color:var(--text-dim);font-family:'JetBrains Mono',monospace;white-space:nowrap;align-self:center}
+
+/* Prediction Chart */
+.chart-container{height:200px;position:relative;margin:1.5rem 0}
+.chart-bar-group{display:flex;align-items:flex-end;gap:6px;height:100%;padding-bottom:1.5rem}
+.chart-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:.25rem;height:100%;justify-content:flex-end}
+.chart-bar{width:100%;border-radius:6px 6px 0 0;min-height:4px;transition:height 1s ease;position:relative}
+.chart-bar.up{background:linear-gradient(to top,rgba(16,185,129,.3),var(--green))}
+.chart-bar.down{background:linear-gradient(to top,rgba(239,68,68,.3),var(--red))}
+.chart-bar .ci{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:2px;background:rgba(255,255,255,.2)}
+.chart-bar .ci::before,.chart-bar .ci::after{content:'';position:absolute;left:50%;transform:translateX(-50%);width:8px;height:2px;background:rgba(255,255,255,.15)}
+.chart-bar .ci::before{top:0}.chart-bar .ci::after{bottom:0}
+.chart-label{font-size:.6rem;color:var(--text-dim);font-family:'JetBrains Mono',monospace}
+
+/* Risk Score */
+.risk-ring{width:120px;height:120px;margin:0 auto 1rem}
+.risk-ring svg{transform:rotate(-90deg)}
+.risk-ring circle{fill:none;stroke-width:8}
+.risk-ring .bg{stroke:rgba(255,255,255,.05)}
+.risk-ring .fg{stroke-dasharray:339.29;stroke-linecap:round;transition:stroke-dashoffset 2s ease}
+.risk-val{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:1.5rem;font-weight:700;font-family:'JetBrains Mono',monospace}
+
+/* Engine */
+.engine-box{text-align:center;padding:3rem 2rem}
+.engine-pulse{width:80px;height:80px;border-radius:50%;background:var(--grad);margin:0 auto 1.5rem;position:relative;animation:enginePulse 3s infinite}
+.engine-pulse::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px solid rgba(124,58,237,.3);animation:engineRing 3s infinite}
+.engine-box h3{font-size:1.4rem;margin-bottom:.5rem;color:var(--text-bright)}
+.engine-stats{display:flex;gap:2rem;justify-content:center;margin-top:1.5rem;flex-wrap:wrap}
+.engine-stat{text-align:center}
+.engine-stat .val{font-size:1.3rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--cyan)}
+.engine-stat .lbl{font-size:.7rem;color:var(--text-dim);text-transform:uppercase}
+
+footer{text-align:center;padding:3rem 1.5rem;color:var(--text-dim);font-size:.8rem;border-top:1px solid rgba(255,255,255,.04);position:relative;z-index:1}
+footer a{color:var(--purple);text-decoration:none}
+
+/* Animations */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(8px)}}
+@keyframes slideIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes signalGlow{0%{filter:brightness(1)}100%{filter:brightness(1.3)}}
+@keyframes enginePulse{0%,100%{transform:scale(1);box-shadow:0 0 30px rgba(124,58,237,.4)}50%{transform:scale(1.08);box-shadow:0 0 50px rgba(124,58,237,.6)}}
+@keyframes engineRing{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.3);opacity:0}}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.shimmer-text{background:linear-gradient(90deg,var(--purple),var(--cyan),var(--pink),var(--purple));background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 4s linear infinite}
+.chain-pills{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center;margin-top:1.5rem}
+.chain-pill{padding:.35rem .9rem;border-radius:999px;font-size:.7rem;font-weight:600;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--text-dim);font-family:'JetBrains Mono',monospace;transition:all .3s;cursor:default}
+.chain-pill:hover{background:rgba(124,58,237,.15);border-color:rgba(124,58,237,.3);color:var(--cyan)}
+.token-ticker{position:fixed;bottom:0;left:0;right:0;z-index:10;background:rgba(10,10,20,.85);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.04);padding:.5rem 0;overflow:hidden}
+.ticker-track{display:flex;gap:3rem;animation:ticker 30s linear infinite;white-space:nowrap}
+.ticker-item{display:flex;align-items:center;gap:.5rem;font-size:.75rem;font-family:'JetBrains Mono',monospace}
+.ticker-item .up{color:var(--green)}.ticker-item .down{color:var(--red)}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.methodology{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-top:2rem}
+.meth-card{padding:1.5rem;text-align:center;border-radius:16px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.04);transition:all .3s}
+.meth-card:hover{background:rgba(124,58,237,.06);border-color:rgba(124,58,237,.2)}
+.meth-card .num{font-size:2rem;font-weight:800;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.meth-card h4{font-size:.9rem;color:var(--text-bright);margin:.5rem 0 .25rem}
+.meth-card p{font-size:.75rem;color:var(--text-dim)}
+.glass,.features-grid .glass{opacity:0;animation:fadeInUp .6s ease forwards}
+.features-grid .glass:nth-child(1){animation-delay:.1s}.features-grid .glass:nth-child(2){animation-delay:.2s}
+.features-grid .glass:nth-child(3){animation-delay:.3s}.features-grid .glass:nth-child(4){animation-delay:.4s}
+.features-grid .glass:nth-child(5){animation-delay:.5s}.features-grid .glass:nth-child(6){animation-delay:.6s}
+.features-grid .glass:nth-child(7){animation-delay:.7s}.features-grid .glass:nth-child(8){animation-delay:.8s}
+.signal-card{opacity:0;animation:fadeInUp .6s ease forwards}
+.signal-card:nth-child(1){animation-delay:.2s}.signal-card:nth-child(2){animation-delay:.35s}
+.signal-card:nth-child(3){animation-delay:.5s}.signal-card:nth-child(4){animation-delay:.65s}
+</style>
+</head>
+<body>
+<canvas id="neural"></canvas>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge"><span class="dot"></span> Live on Mainnet — MiMo v2.5-pro Powered</div>
+  <h1>TokenMind</h1>
+  <p>AI-powered on-chain intelligence. Track whales, decode smart money, and predict markets with neural precision.</p>
+  <div class="hero-actions">
+    <a href="#features" class="btn btn-primary">⚡ Explore Dashboard</a>
+    <a href="#signals" class="btn btn-ghost">📊 Live Signals</a>
+  </div>
+  <div class="chain-pills">
+    <span class="chain-pill">Ethereum</span><span class="chain-pill">Solana</span><span class="chain-pill">Base</span><span class="chain-pill">Arbitrum</span><span class="chain-pill">Optimism</span><span class="chain-pill">Polygon</span><span class="chain-pill">Avalanche</span><span class="chain-pill">BSC</span><span class="chain-pill">Sui</span><span class="chain-pill">Aptos</span><span class="chain-pill">Cosmos</span><span class="chain-pill">Near</span>
+  </div>
+  <div class="scroll-cue"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div>
+</div>
+
+<!-- STATS BAR -->
+<section>
+  <div class="stats-bar">
+    <div class="glass stat-card"><div class="stat-val" id="s1">2,847</div><div class="stat-label">Whales Tracked</div></div>
+    <div class="glass stat-card"><div class="stat-val" id="s2">$1.2B</div><div class="stat-label">Volume Monitored</div></div>
+    <div class="glass stat-card"><div class="stat-val" id="s3">94.7%</div><div class="stat-label">Signal Accuracy</div></div>
+    <div class="glass stat-card"><div class="stat-val" id="s4">156ms</div><div class="stat-label">Avg Latency</div></div>
+  </div>
+
+  <!-- FEATURES -->
+  <div id="features" class="section-title">
+    <h2>Intelligence Suite</h2>
+    <p>Eight powerful modules working in concert to decode the blockchain.</p>
+  </div>
+  <div class="features-grid">
+    <div class="glass feature-card">
+      <div class="feature-icon whale">🐋</div>
+      <h3>Whale Wallet Tracking</h3>
+      <p>Monitor 2,800+ whale wallets across Ethereum, Solana, and Base. Get instant alerts on large transfers and accumulation patterns.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="feature-icon flow">🌊</div>
+      <h3>Smart Money Flow</h3>
+      <p>Visualize capital movement between DeFi protocols, CEXs, and whale clusters. Identify rotation before the crowd.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="feature-icon sentiment">🧠</div>
+      <h3>Token Sentiment Analysis</h3>
+      <p>Fuse social signals from Twitter, Discord, and Telegram with on-chain metrics for multi-dimensional sentiment scoring.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="feature-icon signal">📡</div>
+      <h3>AI Trading Signals</h3>
+      <p>Real-time BUY / SELL / HOLD signals powered by ensemble models. Each signal includes confidence, timeframe, and risk rating.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="feature-icon risk">🛡️</div>
+      <h3>Portfolio Risk Scoring</h3>
+      <p>Dynamic risk assessment across volatility, correlation, liquidity, and smart contract risk. One score to rule them all.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="feature-icon predict">📈</div>
+      <h3>Market Predictions</h3>
+      <p>Probabilistic price forecasts with confidence intervals. Our models output distribution curves, not point estimates.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="feature-icon stream">⚡</div>
+      <h3>Blockchain Event Stream</h3>
+      <p>Real-time event feed from 12+ chains. Swaps, mints, liquidations, governance votes — all in one unified stream.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="feature-icon engine">🤖</div>
+      <h3>MiMo v2.5-pro Engine</h3>
+      <p>Nous Research's flagship reasoning model powers our analysis engine. Chain-of-thought reasoning for complex on-chain queries.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SIGNALS -->
+<section id="signals">
+  <div class="section-title">
+    <h2>Live Trading Signals</h2>
+    <p>AI-generated signals updated every 30 seconds.</p>
+  </div>
+  <div class="signal-grid" id="signalGrid"></div>
+</section>
+
+<!-- LIVE FEED + PREDICTIONS -->
+<section>
+  <div class="section-title">
+    <h2>Real-Time Intelligence</h2>
+    <p>Live blockchain events and market predictions.</p>
+  </div>
+  <div class="live-section">
+    <div>
+      <h3 style="margin-bottom:1rem;color:var(--text-bright);font-size:1rem">📡 Event Stream</h3>
+      <div class="glass" style="padding:1rem">
+        <div class="feed-container" id="feedContainer"></div>
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-bottom:1rem;color:var(--text-bright);font-size:1rem">📈 7-Day Predictions</h3>
+      <div class="glass" style="padding:1.5rem">
+        <div class="chart-container">
+          <div class="chart-bar-group" id="chartBars"></div>
+        </div>
+      </div>
+      <h3 style="margin:1.5rem 0 1rem;color:var(--text-bright);font-size:1rem">🛡️ Portfolio Risk</h3>
+      <div class="glass" style="padding:1.5rem;display:flex;align-items:center;gap:2rem;flex-wrap:wrap;justify-content:center">
+        <div class="risk-ring" style="position:relative">
+          <svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="54"/><circle class="fg" id="riskArc" cx="60" cy="60" r="54" style="stroke:var(--green);stroke-dashoffset:102"/></svg>
+          <div class="risk-val" id="riskVal" style="color:var(--green)">70</div>
+        </div>
+        <div>
+          <div style="font-size:.85rem;color:var(--text-dim);margin-bottom:.5rem">Risk Breakdown</div>
+          <div id="riskBars"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ENGINE -->
+<section>
+  <div class="glass engine-box">
+    <div class="engine-pulse"></div>
+    <h3>MiMo v2.5-pro Reasoning Engine</h3>
+    <p style="color:var(--text-dim);max-width:500px;margin:0 auto">Chain-of-thought analysis combining on-chain data, social signals, and market microstructure for institutional-grade intelligence.</p>
+    <div class="engine-stats">
+      <div class="engine-stat"><div class="val" id="e1">2.4M</div><div class="lbl">Queries Today</div></div>
+      <div class="engine-stat"><div class="val">340ms</div><div class="lbl">Avg Reasoning</div></div>
+      <div class="engine-stat"><div class="val">99.97%</div><div class="lbl">Uptime</div></div>
+      <div class="engine-stat"><div class="val" id="e4">12</div><div class="lbl">Chains</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- METHODOLOGY -->
+<section>
+  <div class="section-title">
+    <h2>How It Works</h2>
+    <p>Data flows through our multi-stage intelligence pipeline.</p>
+  </div>
+  <div class="methodology">
+    <div class="meth-card"><div class="num">01</div><h4>Ingest</h4><p>Raw blockchain data from 12+ chains processed at 50K events/sec</p></div>
+    <div class="meth-card"><div class="num">02</div><h4>Enrich</h4><p>Entity resolution, wallet labeling, and cross-chain correlation</p></div>
+    <div class="meth-card"><div class="num">03</div><h4>Analyze</h4><p>MiMo v2.5-pro applies chain-of-thought reasoning to patterns</p></div>
+    <div class="meth-card"><div class="num">04</div><h4>Deliver</h4><p>Signals, alerts, and predictions delivered in under 200ms</p></div>
+  </div>
+</section>
+
+<!-- TICKER BAR -->
+<div class="token-ticker">
+  <div class="ticker-track" id="tickerTrack"></div>
+</div>
+
+<footer>
+  <p>TokenMind &copy; 2026 — Powered by <a href="#">Nous Research MiMo v2.5-pro</a><br>Built for degens, by degens. Not financial advice. 🧠</p>
+</footer>
+
+<script>
+// ── Neural Network Canvas ──
+(function(){
+const c=document.getElementById('neural'),ctx=c.getContext('2d');
+let W,H,nodes=[];
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight}
+resize();addEventListener('resize',resize);
+class Node{constructor(){this.x=Math.random()*W;this.y=Math.random()*H;this.vx=(Math.random()-.5)*.4;this.vy=(Math.random()-.5)*.4;this.r=Math.random()*2+1;this.pulse=Math.random()*Math.PI*2}update(){this.x+=this.vx;this.y+=this.vy;this.pulse+=.02;if(this.x<0||this.x>W)this.vx*=-1;if(this.y<0||this.y>H)this.vy*=-1}draw(){const o=.3+Math.sin(this.pulse)*.2;ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=`rgba(124,58,237,${o})`;ctx.fill();ctx.beginPath();ctx.arc(this.x,this.y,this.r*3,0,Math.PI*2);ctx.fillStyle=`rgba(124,58,237,${o*.15})`;ctx.fill()}}
+for(let i=0;i<80;i++)nodes.push(new Node());
+function draw(){
+ctx.clearRect(0,0,W,H);
+for(let i=0;i<nodes.length;i++){
+nodes[i].update();nodes[i].draw();
+for(let j=i+1;j<nodes.length;j++){
+const dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y,d=Math.sqrt(dx*dx+dy*dy);
+if(d<180){ctx.beginPath();ctx.moveTo(nodes[i].x,nodes[i].y);ctx.lineTo(nodes[j].x,nodes[j].y);ctx.strokeStyle=`rgba(124,58,237,${.08*(1-d/180)})`;ctx.lineWidth=.6;ctx.stroke()}}
+}
+requestAnimationFrame(draw)}
+draw();
+})();
+
+// ── Signal Data ──
+const signals=[
+{token:'ETH',pair:'ETH/USDT',action:'BUY',confidence:87,price:'$3,847',change:'+4.2%',time:'2m ago',cls:'high'},
+{token:'SOL',pair:'SOL/USDT',action:'BUY',confidence:74,price:'$187.30',change:'+8.7%',time:'5m ago',cls:'med'},
+{token:'ARB',pair:'ARB/USDT',action:'SELL',confidence:91,price:'$1.42',change:'-3.1%',time:'8m ago',cls:'low'},
+{token:'PEPE',pair:'PEPE/USDT',action:'HOLD',confidence:62,price:'$0.0000142',change:'+12%',time:'12m ago',cls:'med'}
+];
+const sg=document.getElementById('signalGrid');
+signals.forEach(s=>{
+sg.innerHTML+=`<div class="glass signal-card signal-glow">
+<div class="signal-header"><span class="signal-token">${s.pair}</span><span class="signal-badge ${s.action.toLowerCase()}">${s.action}</span></div>
+<div style="display:flex;justify-content:space-between;font-size:.85rem"><span style="color:var(--text-bright)">${s.price}</span><span style="color:${s.change.startsWith('+')?'var(--green)':'var(--red)'}">${s.change}</span></div>
+<div class="signal-meter"><div class="signal-fill ${s.cls}" style="width:${s.confidence}%"></div></div>
+<div class="signal-meta"><span>Confidence: ${s.confidence}%</span><span>${s.time}</span></div>
+</div>`});
+
+// ── Live Feed ──
+const feedData=[
+{t:'whale',icon:'🐋',cls:'whale-ico',h:'Whale Alert: 5,000 ETH moved to Binance',p:'0x742d...f44e → Binance Hot Wallet'},
+{t:'swap',icon:'🔄',cls:'swap-ico',h:'Large Swap: 2.1M USDC → PEPE on Uniswap',p:'Slippage: 0.12% • Gas: 23 gwei'},
+{t:'alert',icon:'🚨',cls:'alert-ico',h:'Liquidation: $4.2M wETH on Aave V3',p:'Health factor dropped to 0.98'},
+{t:'ai',icon:'🧠',cls:'ai-ico',h:'AI Signal: LINK accumulation detected',p:'3 whale wallets buying in 15min window'},
+{t:'whale',icon:'🐋',cls:'whale-ico',h:'Whale moved 12,000 SOL to cold storage',p:'Net outflow from FTX estate wallet'},
+{t:'swap',icon:'🔄',cls:'swap-ico',h:'Curve 3pool imbalance: USDT at 38%',p:'Smart money rotating to USDC'},
+{t:'ai',icon:'🧠',cls:'ai-ico',h:'Sentiment spike: ATOM +340% mentions',p:'Cosmos ecosystem narrative building'},
+{t:'alert',icon:'🚨',cls:'alert-ico',h:'Governance: Uniswap fee switch vote live',p:'Block #19,847,203 — 67% quorum reached'},
+{t:'swap',icon:'🔄',cls:'swap-ico',h:'MEV Bot captured $87K sandwich profit',p:'Targeting ARB/USDC pair on Base'},
+{t:'ai',icon:'🧠',cls:'ai-ico',h:'MiMo detected: unusual options flow on ETH',p:'500x $5K calls for Dec expiry — bullish'}
+];
+const fc=document.getElementById('feedContainer');
+let feedIdx=0;
+function addFeed(){
+const d=feedData[feedIdx%feedData.length];feedIdx++;
+const now=new Date();const ts=now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const item=document.createElement('div');item.className='feed-item';
+item.innerHTML=`<div class="feed-icon ${d.cls}">${d.icon}</div><div class="feed-body"><h4>${d.h}</h4><p>${d.p}</p></div><div class="feed-time">${ts}</div>`;
+fc.prepend(item);
+if(fc.children.length>20)fc.removeChild(fc.lastChild);
+}
+for(let i=0;i<5;i++)addFeed();
+setInterval(addFeed,4000);
+
+// ── Prediction Chart ──
+const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const preds=[{p:62,dir:'up'},{p:45,dir:'up'},{p:-30,dir:'down'},{p:78,dir:'up'},{p:55,dir:'up'},{p:-15,dir:'down'},{p:88,dir:'up'}];
+const maxP=Math.max(...preds.map(p=>Math.abs(p.p)));
+const cb=document.getElementById('chartBars');
+preds.forEach(p=>{
+cb.innerHTML+=`<div class="chart-bar-wrap"><div class="chart-bar ${p.dir}" style="height:${Math.abs(p.p)/maxP*80+10}%"><div class="ci"></div></div><div class="chart-label">${p.p>0?'+':''}${p.p}%</div><div class="chart-label">${days[preds.indexOf(p)]}</div></div>`});
+
+// ── Risk Bars ──
+const risks=[{l:'Volatility',v:35,c:'var(--green)'},{l:'Correlation',v:52,c:'var(--amber)'},{l:'Liquidity',v:22,c:'var(--green)'},{l:'Smart Contract',v:68,c:'var(--amber)'}];
+const rb=document.getElementById('riskBars');
+risks.forEach(r=>{
+rb.innerHTML+=`<div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.4rem"><span style="font-size:.75rem;color:var(--text-dim);width:100px">${r.l}</span><div style="flex:1;height:5px;background:rgba(255,255,255,.06);border-radius:3px"><div style="width:${r.v}%;height:100%;background:${r.c};border-radius:3px"></div></div><span style="font-size:.7rem;color:var(--text-dim);font-family:'JetBrains Mono',monospace">${r.v}</span></div>`});
+
+// ── Animate Stats ──
+function animateNum(el,target,suffix=''){
+const start=0,startTime=performance.now(),dur=2000;
+function tick(now){const p=Math.min((now-startTime)/dur,1);const ease=1-Math.pow(1-p,3);el.textContent=Math.floor(start+(target-start)*ease).toLocaleString()+suffix;if(p<1)requestAnimationFrame(tick)}
+requestAnimationFrame(tick)}
+setTimeout(()=>{animateNum(document.getElementById('s1'),2847);animateNum(document.getElementById('s2'),1200)},500);
+
+// ── Ticker Bar ──
+const tickData=[
+{n:'ETH',p:'$3,847',c:'+2.4%',d:'up'},{n:'BTC',p:'$104,230',c:'+1.1%',d:'up'},{n:'SOL',p:'$187.30',c:'+5.7%',d:'up'},
+{n:'ARB',p:'$1.42',c:'-3.1%',d:'down'},{n:'PEPE',p:'$0.0₄142',c:'+12%',d:'up'},{n:'LINK',p:'$18.45',c:'+3.8%',d:'up'},
+{n:'UNI',p:'$12.30',c:'-0.7%',d:'down'},{n:'AAVE',p:'$287',c:'+4.2%',d:'up'},{n:'MKR',p:'$2,840',c:'+1.9%',d:'up'},
+{n:'OP',p:'$3.21',c:'-2.3%',d:'down'},{n:'ATOM',p:'$12.80',c:'+8.4%',d:'up'},{n:'NEAR',p:'$7.45',c:'+6.1%',d:'up'}
+];
+const tt=document.getElementById('tickerTrack');
+const tickHTML=tickData.map(t=>`<span class="ticker-item"><strong>${t.n}</strong> ${t.p} <span class="${t.d}">${t.c}</span></span>`).join('');
+tt.innerHTML=tickHTML+tickHTML;
+</script>
+</body>
+</html>
